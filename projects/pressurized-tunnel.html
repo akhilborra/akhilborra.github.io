@@ -8,12 +8,13 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,500..900&family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="../assets/css/style.css?v=13">
+  <link rel="stylesheet" href="../assets/css/style.css?v=14">
   <link rel="stylesheet" href="../assets/css/vdtt.css?v=2">
   <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
   <script type="module" src="../assets/js/vdtt-explorer.js?v=6"></script>
-  <script defer src="../assets/js/site.js?v=7"></script>
+  <script defer src="../assets/js/site.js?v=8"></script>
   <script defer src="../assets/js/rotor-schematic.js?v=1"></script>
+  <script defer src="../assets/js/cp-plot.js?v=1"></script>
 </head>
 <body>
   <header class="topbar">
@@ -128,10 +129,19 @@
       <p>I am also designing a new rotor in CAD, scaled from the IEA 15 MW reference turbine, for fabrication and testing in the tunnel.</p>
 
       <h2>Results</h2>
-      <!-- DATA-PLOT: interactive C_P/C_T explorer, to do -->
-      <figure class="fig"><img src="../assets/img/vdtt-cp.jpg" alt="Power coefficient against chord Reynolds number, colored by tip-speed ratio. Performance rises steeply at low Re before leveling off above about 2 × 10⁶." loading="lazy"><figcaption>Power coefficient against chord Reynolds number, colored by tip-speed ratio. Performance rises steeply at low Re before leveling off above about 2 × 10⁶.</figcaption></figure>
-      <p>The pitch angle that maximizes power also shifts with Reynolds number. That matters when lab-scale results are used to tune control strategies for real turbines.</p>
-      <figure class="fig"><img src="../assets/img/vdtt-pitch.jpg" alt="Optimal pitch angle against chord Reynolds number, colored by tip-speed ratio." loading="lazy"><figcaption>Optimal pitch angle against chord Reynolds number, colored by tip-speed ratio.</figcaption></figure>
+      <p>The plot combines two campaigns on the same turbine: my November 2025 measurements in SF<sub>6</sub> at 1 and 4 bar, where the pitch was swept and the optimum read from the <em>C</em><sub>P</sub>&ndash;pitch curve, and Fabian's 2024 measurements at 1 to 15 bar, where the pitch was held at the angle found by the turbine's optimizer. Each point is one operating condition: a tunnel pressure, wind speed and tip-speed ratio.</p>
+      <figure class="fig cp-plot" id="cp-plot" data-src="../assets/data/vdtt-cp.json?v=1">
+        <div class="cp-controls">
+          <div class="cp-group" role="group" aria-label="Horizontal axis"><span>Axis</span><button type="button" data-x="reC">Re<sub>c</sub></button><button type="button" data-x="reD">Re<sub>D</sub></button></div>
+          <div class="cp-group" role="group" aria-label="Color by"><span>Color</span><button type="button" data-color="tsr">TSR</button><button type="button" data-color="p">Pressure</button></div>
+          <div class="cp-group" role="group" aria-label="Show"><span>Show</span><button type="button" data-show="nov">Nov 2025</button><button type="button" data-show="fab">Fabian 2024</button><button type="button" data-show="air">Air</button></div>
+        </div>
+        <div class="cp-legend"></div>
+        <div class="cp-stage"><div class="cp-svg"></div><div class="cp-tip" hidden></div></div>
+        <figcaption>Maximum power coefficient (top) and the pitch angle where it occurs (bottom) against Reynolds number. Hover or tap a point for its details. <span class="cp-count"></span>. The two campaigns agree in <em>C</em><sub>P</sub>, but the Nov 2025 optimal pitch sits about 2&ndash;4&deg; higher, most likely from a pitch zero offset between the two setups, so compare angles within one campaign.</figcaption>
+        <details class="cp-table"><summary>Data table</summary><div class="cp-table-wrap"><table><thead><tr><th>Campaign</th><th>Gas</th><th>p (bar)</th><th>U (m/s)</th><th>TSR</th><th>C<sub>P,max</sub></th><th>Pitch (&deg;)</th><th>Re<sub>c</sub></th></tr></thead><tbody></tbody></table></div></details>
+      </figure>
+      <p>Performance rises with Reynolds number at the low end and levels off above a chord Reynolds number of about 10<sup>6</sup>. The pitch angle that maximizes power also shifts with Reynolds number. That matters when lab-scale results are used to tune control strategies for real turbines.</p>
 
     
         </article>

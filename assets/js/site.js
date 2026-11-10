@@ -58,4 +58,16 @@
       lock.setAttribute("aria-pressed", on);
     });
   }
+
+  // Under construction: list project pages here (file names) to show a banner on the page
+  // and an "In progress" badge on its homepage tile. Remove a name when the page is done.
+  const WIP = [];
+  const file = location.pathname.split("/").pop();
+  if (WIP.includes(file)) {
+    const prose = document.querySelector(".page-body .prose");
+    if (prose) prose.insertAdjacentHTML("afterbegin", '<div class="wip-banner"><b>Under construction</b><span>I\'m still building this page, so some sections are incomplete and may change.</span></div>');
+  }
+  document.querySelectorAll("a.tile").forEach(a => {
+    if (WIP.includes((a.getAttribute("href") || "").split("/").pop())) a.insertAdjacentHTML("beforeend", '<span class="wip">In progress</span>');
+  });
 })();
