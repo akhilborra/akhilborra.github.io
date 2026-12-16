@@ -3,18 +3,20 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Field-scale particle tracking of tip vortices · Akhileshwar Borra</title>
-  <meta name="description" content="Lagrangian particle tracking with helium-filled soap bubbles in the wake of a full-scale wind turbine.">
+  <title>Tip vortex breakdown through field-scale particle tracking · Akhileshwar Borra</title>
+  <meta name="description" content="Field-scale Lagrangian particle tracking with helium-filled soap bubbles in the wake of an operating wind turbine.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,500..900&family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="../assets/css/style.css?v=14">
+  <link rel="stylesheet" href="../assets/css/lpt.css?v=1">
   <script type="module" src="https://unpkg.com/@google/model-viewer@3.5.0/dist/model-viewer.min.js"></script>
   <script defer src="../assets/js/site.js?v=8"></script>
-  <script defer src="../assets/js/lpt-tracks.js?v=6"></script>
-  <script defer src="../assets/js/pipeline.js?v=26"></script>
+  <script defer src="../assets/js/lpt-tracks.js?v=7"></script>
+  <script defer src="../assets/js/pipeline.js?v=27"></script>
+  <script defer src="../assets/js/lpt-page.js?v=1"></script>
 </head>
-<body>
+<body class="lpt-page">
   <header class="topbar">
     <a class="pill" href="../index.html"><span class="mono">AB</span>Akhileshwar Borra</a>
     <button class="menu-btn" type="button" data-menu-open aria-label="Open menu"><span></span><span></span></button>
@@ -39,99 +41,138 @@
   </div>
 
   <main>
-    <header class="page-hero on-dark streams-dark">
+    <header class="page-hero lpt-hero on-dark streams-dark" id="top">
       <div class="wrap">
         <a class="crumb label" href="../index.html#work">← All projects</a>
-        <div class="label reveal">Max Planck Institute · 2025–present</div>
-        <h1 class="display reveal" style="margin-top:18px">Field-scale particle tracking of tip vortices</h1>
-        <p class="lede reveal">Tip vortices set both how much power the outer blade produces and how the wake develops downstream, yet almost nothing is known about how real atmospheric turbulence affects their formation and breakdown. I developed a field-scale Lagrangian particle tracking system to measure them directly behind an operating turbine.</p>
-        <dl class="facts reveal"><div><dt>Turbine</dt><dd>OST Aventa 6.5 kW, Winterthur (CH)</dd></div><div><dt>Rotor</dt><dd>12.8 m diameter, 18 m hub</dd></div><div><dt>Measurement volume</dt><dd>≈ 8 × 10 × 6 m</dd></div><div><dt>Acquisition</dt><dd>4 Phantom VEO4K-990, 300–930 Hz</dd></div></dl>
+        <div class="banner-grid">
+          <img class="banner-logo logo-mpi" src="../assets/img/logo-mpi.png" alt="Max Planck Institute for Dynamics and Self-Organization">
+          <div class="banner-text">
+            <h1 class="display hero-title">Investigating wind turbine tip vortex breakdown through field-scale Lagrangian particle tracking</h1>
+            <p class="hero-authors"><strong>Akhileshwar Borra</strong><sup>1,2</sup>, Mano Grunwald<sup>1</sup>, Iris Alagöz<sup>2</sup>, Claudia Brunner<sup>1,2</sup></p>
+            <p class="hero-affils"><span><sup>1</sup> Max Planck Institute for Dynamics and Self-Organization</span><span class="sep">·</span><span><sup>2</sup> Technical University of Munich</span></p>
+          </div>
+          <img class="banner-logo logo-tum" src="../assets/img/logo-tum.png" alt="Technical University of Munich">
+        </div>
       </div>
     </header>
+    <nav class="sec-nav" aria-label="Section navigation">
+      <div class="wrap sec-nav-inner">
+        <a href="#motivation">Motivation</a>
+        <a href="#setup">Setup</a>
+        <a href="#campaign">Campaign</a>
+        <a href="#processing">Processing</a>
+        <a href="#results">Results</a>
+      </div>
+    </nav>
 
     <section class="page-body streams-light">
       <div class="wrap">
         <article class="prose">
 
-      <h2>Idea</h2>
-      <p>Tip vortices set both how much power the outer blade produces and how the wake develops downstream. Their behaviour depends on the atmosphere the turbine sits in: its turbulence intensity, shear and length scales. Wind tunnels cannot reproduce the Reynolds numbers and large-scale features of atmospheric turbulence, so most tip vortex studies use laminar or unrealistic turbulent inflow. Commercial field instruments like anemometers and LiDAR lack either the spatial coverage or the temporal resolution to resolve vortex dynamics. Tracking particles directly in the wake of a full-scale turbine fills that gap.</p>
+          <h2 id="motivation">Motivation</h2>
+          <p>Tip vortices are crucial for the design of wind farms, as they influence the spacing between turbines. The breakdown of tip vortices depends on the atmosphere the turbine sits in: its turbulence intensity, shear and length scales. Wind tunnels cannot reproduce the Reynolds numbers and large-scale features of atmospheric turbulence, so most tip vortex studies use laminar or unrealistic turbulent inflow. Commercial field instruments like anemometers and LiDAR lack either the spatial coverage or the temporal resolution to resolve vortex dynamics. Tracking particles directly in the wake of a full-scale turbine fills that gap.</p>
 
-      <h2>Experimental design</h2>
-      <p>The setup has three parts: seeding, illumination and imaging.</p>
-      <ul>
-        <li><strong>Seeding.</strong> Helium-filled soap bubbles (HFSB) from a custom bubble generator, which I designed and built to be lifted to hub height by a DJI Matrice 350 drone upstream of the rotor.</li>
-        <li><strong>Illumination.</strong> Sunlight during the day, or a panel of 12 LEDs on the ground shining up into the measurement volume at night. Each bubble shows up as bright glare points that the cameras can track.</li>
-        <li><strong>Imaging.</strong> Four synchronized Phantom VEO4K-990 cameras recording at 300–930 Hz. Their shared field of view, about 8 × 10 × 6 m, sits 15 m above the ground in the near wake.</li>
-      </ul>
-      <figure class="viewer">
-        <model-viewer id="lpt-model" data-ground="none" src="../assets/models/lpt-setup.glb?v=6" autoplay alt="3D model of the field particle-tracking setup at the wind turbine" camera-controls touch-action="pan-y" auto-rotate auto-rotate-delay="3000" rotation-per-second="6deg" interaction-prompt="auto" shadow-intensity="0.6" exposure="1.05" camera-target="0m 14m 2m" camera-orbit="-54.5deg 60deg 48m" field-of-view="40deg" min-camera-orbit="auto 0deg auto" max-camera-orbit="auto 88deg auto">
-          <div class="viewer-hint" slot="poster">Loading 3D model…</div>
-          <button class="viewer-btn" type="button" aria-label="Pause animation">Pause</button>
-        </model-viewer>
-        <figcaption><span class="badge">Interactive 3D</span> Drag to orbit, scroll or pinch to zoom. Bubbles follow trajectories from a particle simulation of the setup, released by the drone-lifted generator upstream. The rotor turns, and the tip-vortex helix turns with it, carrying the vortex downstream. The red volume is where all four cameras overlap. A panel of 12 LEDs on the ground lights the volume from below. Bubbles (real ones are about 2.5 cm) and the drone are drawn larger than life so they're visible.</figcaption>
-      </figure>
-
-      <h2>Campaign</h2>
-      <p>I led the field campaigns at the OST Aventa 6.5 kW turbine in Winterthur, Switzerland, from test planning through on-site execution: an initial test campaign in October 2025, followed by the main campaign in March 2026. The setup runs by day with sunlight and by night with the LED panel. The work was presented at the <em>Recent Advances in Turbulent Wind Farm Dynamics</em> colloquium in London (2026).</p>
-      <figure class="fig"><img src="../assets/img/lpt-march2026-labelled.jpg" alt="Labelled drone photo of the March 2026 setup: the Aventa wind turbine, the drone with the tethered bubble generator, four Phantom high-speed cameras, the LED array on the ground, and the van with computers, gas tanks and flow controllers" loading="lazy"><figcaption>The setup during the March 2026 campaign in Winterthur.</figcaption></figure>
-      <figure class="fig video"><video src="../assets/video/lpt-drone-march2026.mp4" poster="../assets/img/lpt-drone-poster.jpg" autoplay muted loop playsinline preload="metadata" aria-label="Night drone footage: the LED array lights up soap bubbles drifting past the wind turbine"></video><figcaption>Drone footage from the March 2026 campaign: at night, the ground LED array lights up the helium-filled soap bubbles drifting past the Aventa wind turbine.</figcaption></figure>
-
-      <h2>Processing</h2>
-      <p>Each recording is millions of bright dots. Turning them into vortex measurements takes four steps.</p>
-      <div class="pipeline" id="pipeline" data-turbine="../assets/data/turbine-mesh.json?v=1">
-        <div class="step reveal">
-          <div class="step-text"><span class="step-n">01</span><h3>Four views</h3>
-            <p>Four synchronized high-speed cameras film the measurement volume from different angles at hundreds of frames per second (300–930 Hz, depending on the recording). Each soap bubble shows up as a pair of bright glare points.</p></div>
-          <canvas data-step="cams" aria-label="Animated schematic of four camera views showing moving glare points"></canvas>
-        </div>
-        <div class="step reveal">
-          <div class="step-text"><span class="step-n">02</span><h3>Match &amp; triangulate</h3>
-            <p>Using the camera calibration, the same bubble is matched across all four images. Its four lines of sight cross at a single point, which gives its position in 3D. Repeating this every frame follows the bubble from where it enters the measurement volume, downstream of the rotor, to where it leaves.</p></div>
-          <canvas data-step="match" aria-label="Animated schematic of a turbine upstream of the measurement volume, with four lines of sight following one bubble through it"></canvas>
-        </div>
-        <div class="step reveal">
-          <div class="step-text"><span class="step-n">03</span><h3>Track</h3>
-            <p>Positions are linked from frame to frame into Lagrangian trajectories. Atmospheric turbulence makes every path wander, while bubbles caught by a passing tip vortex loop coherently around its core as they are carried downstream.</p></div>
-          <canvas data-step="track" aria-label="Animated schematic of looping particle tracks around a passing tip vortex"></canvas>
-        </div>
-        <div class="step reveal">
-          <div class="step-text"><span class="step-n">04</span><h3>Extracting the tip vortex from trajectories</h3>
-            <p>Idealized, the tip vortex is a line carried downstream by the flow, with only a bubble or two caught around it. The two views show the same moment: in 3D the bubbles loop as they are carried along, and seen along the vortex axis, moving with the core, their paths circle it. Fitting a vortex model to these trajectories gives the core position, core radius r<sub>c</sub> and circulation Γ, and how they change as the vortex breaks down.</p></div>
-          <canvas class="tall-sm" data-step="vortex" aria-label="Animated schematic: a 3D view of a vortex line advected downstream with two bubbles looping around it, side by side with the synced view along the vortex axis"></canvas>
-        </div>
-      </div>
-      <p class="pipeline-note">Schematic with synthetic particles around an idealized tip vortex, not measured data. Processing uses OpenLPT.</p>
-
-      <h2>Results</h2>
-      <p>So far, 38,551 bubble trajectories have been reconstructed from 18 recordings of the March 2026 campaign. The next step is to extract the tip vortex from them and follow its core position, size and strength through breakdown under real atmospheric inflow.</p>
-      <figure class="lpt-tracks" id="lpt-tracks" data-src="../assets/data/lpt-tracks.bin?v=3" data-turbine="../assets/data/turbine-mesh.json?v=1">
-        <div class="lpt-stage">
-          <canvas aria-label="Animated 3D view of 36,061 measured helium-filled soap bubble trajectories from the March 2026 campaign, coloured by speed, playing in real time"></canvas>
-          <div class="lpt-nav" role="group" aria-label="View">
-            <button type="button" data-zoom="in" aria-label="Zoom in">+</button>
-            <button type="button" data-zoom="out" aria-label="Zoom out">−</button>
-            <button type="button" data-zoom="reset" aria-label="Reset view">Reset</button>
+          <h2 id="setup">Experimental design</h2>
+          <div class="setup-sketch">
+            <svg class="ss-fig" viewBox="22 4 345 206" role="img" aria-labelledby="ss-t">
+              <title id="ss-t">Side view: 18 m hub height, 12.8 m rotor, measurement volume 9.6 to 16 m above ground in the near wake</title>
+              <path class="ss-wind" d="M300 26 H354 M346 21 l8 5 -8 5"/><text class="ss-k" x="292" y="30" text-anchor="end">wind</text>
+              <path class="ss-tower" d="M148 205 L149.5 63 H152.5 L154 205 Z"/>
+              <rect class="ss-solid" x="142" y="57" width="20" height="7" rx="2"/>
+              <path class="ss-rotor" d="M142 9.8 V112.2"/><circle class="ss-solid" cx="141" cy="61" r="3.6"/>
+              <rect class="ss-vol" x="188" y="77" width="33" height="51"/>
+              <path class="ss-dim" d="M234 77 V128 M230 77 h8 M230 128 h8"/>
+              <text class="ss-v b" x="241" y="101">9.6–16 m</text><text class="ss-k" x="241" y="116">volume above ground</text>
+              <path class="ss-dim" d="M95 205 V61 M91 61 h8 M91 205 h8"/>
+              <text class="ss-v" x="88" y="136" text-anchor="end">18 m</text><text class="ss-k" x="88" y="151" text-anchor="end">hub height</text>
+              <path class="ss-dim" d="M128 9.8 V112.2 M124 9.8 h8 M124 112.2 h8"/>
+              <text class="ss-v" x="121" y="40" text-anchor="end">Ø 12.8 m</text><text class="ss-k" x="121" y="55" text-anchor="end">rotor</text>
+              <path class="ss-ground" d="M20 205 H380"/>
+            </svg>
+            <ul class="ss-kit">
+              <li><span class="ss-n">6.5<small> kW</small></span><span class="ss-l">Aventa AV-7 · Winterthur</span></li>
+              <li class="b"><span class="ss-n">8<small> mm</small></span><span class="ss-l">Helium-filled soap bubbles</span></li>
+              <li class="b"><span class="ss-n">6<small> kW</small></span><span class="ss-l">LED lights · 12 × 500 W</span></li>
+              <li class="b"><span class="ss-n">4</span><span class="ss-l">Phantom VEO4K-990 cameras</span></li>
+            </ul>
           </div>
-          <button class="viewer-btn lpt-play" type="button" aria-pressed="false">Pause</button>
-        </div>
-        <div class="lpt-controls">
-          <label class="lpt-field"><span>Recording</span>
-            <select class="lpt-run" disabled><option value="-1">All 12 recordings overlaid</option></select>
-          </label>
-          <div class="lpt-speed" role="group" aria-label="Playback speed">
-            <span>Speed</span>
-            <button type="button" data-speed="0.25" aria-pressed="false">¼×</button>
-            <button type="button" data-speed="0.5" aria-pressed="false">½×</button>
-            <button type="button" data-speed="1" aria-pressed="true">1×</button>
-            <button type="button" data-speed="2" aria-pressed="false">2×</button>
-            <button type="button" data-speed="4" aria-pressed="false">4×</button>
-          </div>
-        </div>
-        <figcaption><span class="badge">Measured data</span>36,061 bubble trajectories from the 12 recordings of the March 2026 campaign with at least 1,000 tracks each (six recordings with fewer tracks are left out), measured behind the Aventa turbine and played back in real time. The recordings, 6 to 17 s each at 300–930 Hz, are overlaid on a common clock starting at each one's first frame. Tracks are shown at about 40 samples per second with a 0.45 s fading tail; colour is the measured bubble speed. The turbine is drawn at its surveyed position relative to the cameras. Pick a single recording or change the playback speed below the view. Drag to rotate, shift-drag (or two fingers) to pan, scroll or pinch to zoom, double-click to reset.</figcaption>
-      </figure>
-      <div class="callout"><p>In collaboration with Mano Grunwald and Claudia Brunner (MPI-DS).</p></div>
 
-    </article>
+          <figure class="viewer">
+            <model-viewer id="lpt-model" data-ground="none" src="../assets/models/lpt-setup-talk.glb?v=1" autoplay alt="3D model of the field particle-tracking setup at the wind turbine" camera-controls touch-action="pan-y" auto-rotate auto-rotate-delay="3000" rotation-per-second="6deg" interaction-prompt="auto" tone-mapping="neutral" shadow-intensity="0" exposure="1.0" camera-target="0m 14m 2m" camera-orbit="-54.5deg 60deg 48m" field-of-view="40deg" min-camera-orbit="auto 0deg auto" max-camera-orbit="auto 88deg auto">
+              <div class="viewer-hint" slot="poster">Loading 3D model…</div>
+              <div class="viewer-controls" role="group" aria-label="Viewer controls">
+                <button class="ctrl-btn ctrl-reset" type="button" data-reset-view aria-label="Reset camera to start view">Reset view</button>
+                <button class="ctrl-btn viewer-btn" type="button" aria-label="Pause animation">Pause</button>
+              </div>
+            </model-viewer>
+            <figcaption><span class="badge">Interactive 3D</span> Drag to orbit, scroll or pinch to zoom. Bubbles and the drone are drawn larger than life so they're visible.</figcaption>
+          </figure>
+
+          <h2 id="campaign">Campaign</h2>
+          <div class="fig-grid campaign-grid">
+            <figure class="fig">
+              <img src="../assets/img/lpt-march2026-labelled.jpg" alt="Labelled drone photo of the March 2026 setup: the Aventa wind turbine, the drone with the tethered bubble generator, four Phantom high-speed cameras, the LED array on the ground, and the van with computers, gas tanks and flow controllers" loading="lazy">
+              <figcaption>The setup during the March 2026 campaign in Winterthur.</figcaption>
+            </figure>
+            <figure class="fig video">
+              <video src="../assets/video/lpt-drone-march2026.mp4" poster="../assets/img/lpt-drone-poster.jpg" muted loop playsinline autoplay controls preload="metadata" aria-label="Night drone footage: the LED array lights up soap bubbles drifting past the wind turbine"></video>
+              <figcaption>Drone footage from the March 2026 campaign: at night, the ground LED array lights up the helium-filled soap bubbles drifting past the Aventa wind turbine.</figcaption>
+            </figure>
+          </div>
+
+          <h2 id="processing">Processing</h2>
+          <div class="pipeline" id="pipeline" data-turbine="../assets/data/turbine-detail.json?v=1">
+            <div class="step reveal">
+              <div class="step-text"><span class="step-n">01</span><h3>Center finding</h3></div>
+              <canvas data-step="cams" aria-label="Animated schematic of four camera views showing moving glare points"></canvas>
+            </div>
+            <div class="step reveal">
+              <div class="step-text"><span class="step-n">02</span><h3>Matching</h3></div>
+              <canvas data-step="match" aria-label="Animated schematic of a turbine upstream of the measurement volume, with four lines of sight following one bubble through it"></canvas>
+            </div>
+            <div class="step reveal">
+              <div class="step-text"><span class="step-n">03</span><h3>Tracking / stitching</h3></div>
+              <canvas data-step="track" aria-label="Animated schematic of looping particle tracks around a passing tip vortex"></canvas>
+            </div>
+          </div>
+          <p class="pipeline-note">Schematic with synthetic particles around an idealized tip vortex, not measured data. Processing uses OpenLPT.</p>
+
+          <h2 id="results">Results</h2>
+          <div class="bignum-strip" role="list" aria-label="Measurement summary">
+            <div class="bn-item" role="listitem"><div class="bn-v">4 × 7 × 6.5<span class="bn-unit"> m</span></div><div class="bn-k">Measurement volume</div></div>
+            <div class="bn-item" role="listitem"><div class="bn-v">0.45–0.77</div><div class="bn-k">Downstream distance, <var>x</var>/<var>D</var></div></div>
+            <div class="bn-item" role="listitem"><div class="bn-v">300–930<span class="bn-unit"> Hz</span></div><div class="bn-k">Frame rates · 12 recordings</div></div>
+            <div class="bn-item" role="listitem"><div class="bn-v">2–7 × 10<sup>6</sup></div><div class="bn-k">Reynolds number, <span class="sym">Re</span><sub><var>D</var></sub></div></div>
+          </div>
+          <figure class="lpt-tracks" id="lpt-tracks" data-src="../assets/data/lpt-tracks.bin?v=3" data-setup="../assets/models/lpt-results-setup.glb?v=1" data-turbine-model="../assets/models/lpt-results-turbine.glb?v=1">
+            <div class="lpt-stage">
+              <model-viewer id="lpt-results-model" autoplay alt="3D model of the setup with the measured trajectories in the measurement volume" camera-controls touch-action="pan-y" auto-rotate auto-rotate-delay="3000" rotation-per-second="6deg" interaction-prompt="none" tone-mapping="neutral" shadow-intensity="0" exposure="1.0" camera-target="-1m 10.5m 2m" camera-orbit="-54.5deg 64deg 70m" field-of-view="30deg" min-field-of-view="10deg" max-field-of-view="30deg" min-camera-orbit="auto 0deg 6m" max-camera-orbit="auto 88deg 120m"></model-viewer>
+              <canvas aria-label="Animated 3D view of 36,061 measured helium-filled soap bubble trajectories from the March 2026 campaign, coloured by speed, playing in real time"></canvas>
+              <div class="lpt-nav" role="group" aria-label="View">
+                <button type="button" data-zoom="in" aria-label="Zoom in">+</button>
+                <button type="button" data-zoom="out" aria-label="Zoom out">−</button>
+                <button type="button" data-zoom="reset" aria-label="Reset view">Reset</button>
+              </div>
+              <button class="viewer-btn lpt-play" type="button" aria-pressed="false">Pause</button>
+            </div>
+            <div class="lpt-controls">
+              <button type="button" class="lpt-setup-toggle" aria-pressed="false">Tracks + turbine only</button>
+              <label class="lpt-field"><span>Recording</span>
+                <select class="lpt-run" disabled><option value="-1">All 12 recordings overlaid</option></select>
+              </label>
+              <div class="lpt-speed" role="group" aria-label="Playback speed">
+                <span>Speed</span>
+                <button type="button" data-speed="0.25" aria-pressed="false">¼×</button>
+                <button type="button" data-speed="0.5" aria-pressed="false">½×</button>
+                <button type="button" data-speed="1" aria-pressed="true">1×</button>
+                <button type="button" data-speed="2" aria-pressed="false">2×</button>
+                <button type="button" data-speed="4" aria-pressed="false">4×</button>
+              </div>
+            </div>
+            <figcaption><span class="badge">Measured data</span>36,061 bubble trajectories from the 12 recordings of the March 2026 campaign with at least 1,000 tracks each, played back in real time; colour is the measured bubble speed. Note: the tracks are not phase-locked to the turbine. The rotor spins for illustration only; its blade position is not synchronised with the measured recordings.</figcaption>
+          </figure>
+
+        </article>
       </div>
     </section>
 

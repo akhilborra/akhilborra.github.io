@@ -1,11 +1,11 @@
 // Playback of every measured bubble trajectory from the March 2026 Winterthur campaign.
 // Data: assets/data/lpt-tracks.bin, built from the processed tracks by tools/build_lpt_tracks.py
 // (all tracks, each decimated to ~40 Hz, positions in metres, colour = measured speed |v|).
-// The 18 recordings are overlaid on one clock, each starting at its own first frame, and play
-// with fading tails; one recording can be picked instead, and the speed changed (1x = real time).
-// The turbine is drawn from the processing settings (4d-ptv settings.json, same camera-plane frame
-// as the tracks). Drag to rotate, shift/right-drag or two fingers to pan, wheel or pinch to zoom, double-click to reset;
-// otherwise the view orbits slowly, like the 3D setup model.
+// The recordings are overlaid on one clock, each starting at its own first frame, and play with
+// fading tails; one recording can be picked instead, and the speed changed (1x = real time).
+// The setup model (or the turbine alone) is rendered by <model-viewer> underneath, and the tracks are
+// drawn on a transparent canvas on top, projected with model-viewer's own camera (as in the APS 2026
+// project page). model-viewer owns the camera: drag, pinch and wheel, plus the +, - and Reset buttons.
 // Animates only while on screen; prefers-reduced-motion holds a still frame until Play is pressed.
 (() => {
   const fig = document.getElementById("lpt-tracks");
@@ -14,11 +14,16 @@
   const btn = fig.querySelector(".lpt-play");
   const runSel = fig.querySelector(".lpt-run");
   const speedBtns = [...fig.querySelectorAll(".lpt-speed button")];
-  const src = fig.dataset.src, meshSrc = fig.dataset.turbine;
+  const src = fig.dataset.src;
   const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  // the setup model (or turbine only) is rendered by <model-viewer> underneath; tracks are projected with
+  // its live camera. Model (glTF, y up) = Rz(180) of the track frame about the tower base:
+  // X = -(x - base_x), Y = z - base_z, Z = y - base_y
+  const mv = fig.querySelector("#lpt-results-model");
+  const toggle = fig.querySelector(".lpt-setup-toggle");
+  const START = { orbit: "-54.5deg 64deg 70m", target: "-1m 10.5m 2m" };
 
-  const C = {
-    panel: "#171a18", grid: "rgba(236,235,229,.09)", text: "#a9aeaa", dim: "rgba(236,235,229,.38)",
+  const C = { grid: "rgba(236,235,229,.09)", text: "#a9aeaa", dim: "rgba(236,235,229,.38)",
     ink: "#ecebe5", brass: "#c9a86b", turbine: "rgba(236,235,229,.55)", ground: "rgba(236,235,229,.05)",
   };
   // turbine in the camera-plane frame of the tracks [m] (4d-ptv settings.json "turbine" block):
@@ -27,9 +32,10 @@
   const FONT = '600 11px Inter, system-ui, sans-serif';
   const TAIL = 0.45;                 // s of history drawn behind each bubble
   const NA = 5, ALPHA = [0.95, 0.62, 0.4, 0.24, 0.11];
-  const NC = 8, V0 = 2, V1 = 8;      // speed colour bins, m/s
-  // brass -> light ramp: slow = deep brass, fast = near-white
-  const STOPS = [[122, 98, 58], [201, 168, 107], [242, 240, 234]];
+  const NC = 12, V0 = 2, V1 = 8;      // speed colour bins, m/s
+  // speed colours as in the APS 2026 talk (presenter_speed: teal = slow -> yellow -> red = fast, 2-8 m/s)
+  const STOPS = ["#3b9ab2", "#55a5ac", "#70b1a5", "#8dbd9e", "#b3c67b", "#e6cb31", "#eeb12a", "#f09125", "#f16b19", "#f1440d", "#f21c00"]
+    .map(h => [1, 3, 5].map(k => parseInt(h.slice(k, k + 2), 16)));
   const ramp = f => {
     const s = Math.min(Math.max(f, 0), 1) * (STOPS.length - 1), i = Math.min(Math.floor(s), STOPS.length - 2), u = s - i;
     return STOPS[i].map((c, k) => Math.round(c + (STOPS[i + 1][k] - c) * u));
@@ -78,26 +84,6 @@
     } else buf = await res.arrayBuffer();
     parse(buf);
   }
-  // turbine mesh exported from the Blender setup model (tools/export_turbine_mesh.py)
-  let MESH = null;
-  async function loadMesh() {
-    if (!meshSrc) return;
-    const m = await (await fetch(meshSrc)).json();
-    const tris = [];
-    for (const p of m.parts) {
-      const v = p.v, t = p.t;
-      for (let i = 0; i < t.length; i += 3) {
-        const a = 3 * t[i], b = 3 * t[i + 1], c = 3 * t[i + 2];
-        const A = [v[a], v[a + 1], v[a + 2]], B = [v[b], v[b + 1], v[b + 2]], Cc = [v[c], v[c + 1], v[c + 2]];
-        const u = A.map((x, k) => B[k] - x), w = A.map((x, k) => Cc[k] - x);
-        let n = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]];
-        const l = Math.hypot(...n); if (!l) continue; n = n.map(x => x / l);
-        tris.push({ p: [A, B, Cc], n, blade: p.name.startsWith("Blade") });
-      }
-    }
-    MESH = tris;
-    requestDraw();
-  }
   function parse(buf) {
     const hl = new DataView(buf).getUint32(0, true);
     const h = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, hl)));
@@ -132,167 +118,41 @@
   }
 
   // ---------- camera ----------
-  // same start and motion as the 3D setup model and the schematic: behind the turbine, to its right,
-  // ~30 deg up; orbits clockwise seen from above at 6 deg/s, pausing while the viewer moves the
-  // view and resuming 3 s after (like model-viewer's auto-rotate)
-  const AZ0 = 0.62, EL0 = 0.52, ORBIT = -6 * Math.PI / 180, RESUME = 3000;
-  const DIST = 34, K = 2.2, ZMIN = 0.18, ZMAX = 2.4;
-  let az = AZ0, el = EL0, dragAz = 0, dragEl = 0, cam = null;
-  let zoom = 0.85, pan = [0, 0, 0], spin = 0, lastTouch = -Infinity;     // zoom: distance factor; pan: world offset [m]
-  function setCam(target0) {
-    const target = target0.map((v, k) => v + pan[k]), dist = DIST * zoom;
-    const ca = Math.cos(az), sa = Math.sin(az), ce = Math.cos(el), se = Math.sin(el);
-    const eye = [target[0] + dist * ca * ce, target[1] + dist * sa * ce, target[2] + dist * se];
-    let f = [target[0] - eye[0], target[1] - eye[1], target[2] - eye[2]];
-    const fl = Math.hypot(...f); f = f.map(v => v / fl);
-    let r = [f[1], -f[0], 0]; const rl = Math.hypot(...r); r = r.map(v => v / rl);      // f x z
-    const u = [r[1] * f[2] - r[2] * f[1], r[2] * f[0] - r[0] * f[2], r[0] * f[1] - r[1] * f[0]];
-    const s = Math.min(W * 1.35, H * 1.25) * 0.5 * K, cx = W / 2, cy = H / 2 - 2;
-    cam = { eye, f, r, u, s, cx, cy, dist };
+  let cam = null;
+  // camera = model-viewer's own three.js camera: clip = P * V * T * model (T = model-viewer's target offset)
+  const M = new Float64Array(16);
+  function mvScene() {
+    const sym = Object.getOwnPropertySymbols(mv).find(x => x.description === "scene");
+    return sym ? mv[sym] : null;
   }
-  // project into out[0..1]; returns false if behind the camera
+  function mul4(a, b, o) {          // column-major 4x4: o = a * b
+    for (let c = 0; c < 4; c++) for (let r = 0; r < 4; r++) {
+      o[4 * c + r] = a[r] * b[4 * c] + a[4 + r] * b[4 * c + 1] + a[8 + r] * b[4 * c + 2] + a[12 + r] * b[4 * c + 3];
+    }
+    return o;
+  }
+  function setCam() {
+    const sc = mvScene();
+    if (!sc || !sc.camera) { cam = null; return; }
+    // the glTF scene root under model-viewer's Target node: model-viewer re-centres each model on its
+    // bounding box (x/z), so use the root's own world matrix (differs between setup and turbine-only)
+    const root = sc.target.children.find(o => o.isObject3D && o.children.length) || sc.target;
+    const c = sc.camera; c.updateMatrixWorld(); root.updateMatrixWorld();
+    const tmp = new Float64Array(16);
+    mul4(c.matrixWorldInverse.elements, root.matrixWorld.elements, tmp);
+    mul4(c.projectionMatrix.elements, tmp, M);
+    cam = { ok: true };
+  }
+  // project a track point (metres, relative to the data origin) into out[0..1]; false if behind the camera.
+  // model (glTF, y up) = Rz(180) of the track frame about the tower base: X = -(x-bx), Y = z-bz, Z = y-by
   const out = [0, 0];
   function proj(x, y, z) {
-    const dx = x - cam.eye[0], dy = y - cam.eye[1], dz = z - cam.eye[2];
-    const zc = dx * cam.f[0] + dy * cam.f[1] + dz * cam.f[2];
-    if (zc < 0.5) return false;
-    out[0] = cam.cx + cam.s * (dx * cam.r[0] + dy * cam.r[1] + dz * cam.r[2]) / zc;
-    out[1] = cam.cy - cam.s * (dx * cam.u[0] + dy * cam.u[1] + dz * cam.u[2]) / zc;
+    const X = -(x - D.base[0]), Y = z - D.base[2], Z = y - D.base[1];
+    const w = M[3] * X + M[7] * Y + M[11] * Z + M[15];
+    if (w < 0.5) return false;
+    out[0] = ((M[0] * X + M[4] * Y + M[8] * Z + M[12]) / w + 1) * 0.5 * W;
+    out[1] = (1 - (M[1] * X + M[5] * Y + M[9] * Z + M[13]) / w) * 0.5 * H;
     return true;
-  }
-
-  function drawBox() {
-    const { lo, hi } = D;
-    const V = [0, 1, 2, 3, 4, 5, 6, 7].map(b => [b & 1 ? hi[0] : lo[0], b & 2 ? hi[1] : lo[1], b & 4 ? hi[2] : lo[2]]);
-    const E = [[0, 1], [2, 3], [4, 5], [6, 7], [0, 2], [1, 3], [4, 6], [5, 7], [0, 4], [1, 5], [2, 6], [3, 7]];
-    ctx.strokeStyle = C.grid; ctx.lineWidth = 1; ctx.beginPath();
-    for (const [a, b] of E) {
-      if (!proj(...V[a])) continue; const ax = out[0], ay = out[1];
-      if (!proj(...V[b])) continue; ctx.moveTo(ax, ay); ctx.lineTo(out[0], out[1]);
-    }
-    ctx.stroke();
-    // edge lengths on the three edges through the near-bottom corner
-    const L = (a, b, s) => {
-      const m = a.map((v, k) => (v + b[k]) / 2);
-      if (proj(...m)) label(s, out[0], out[1] + 14, C.dim, "center");
-    };
-    L(V[0], V[1], `x ${(hi[0] - lo[0]).toFixed(1)} m`);
-    L(V[0], V[2], `y ${(hi[1] - lo[1]).toFixed(1)} m`);
-    // flow arrow along +x under the box
-    const y0 = lo[1], z0 = lo[2] - 0.6, xa = lo[0] + 0.3, xb = hi[0] - 0.3;
-    if (proj(xa, y0, z0)) {
-      const ax = out[0], ay = out[1];
-      if (proj(xb, y0, z0)) {
-        const bx = out[0], by = out[1], ang = Math.atan2(by - ay, bx - ax);
-        ctx.strokeStyle = C.dim; ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(bx, by);
-        ctx.moveTo(bx, by); ctx.lineTo(bx - 7 * Math.cos(ang - 0.45), by - 7 * Math.sin(ang - 0.45));
-        ctx.moveTo(bx, by); ctx.lineTo(bx - 7 * Math.cos(ang + 0.45), by - 7 * Math.sin(ang + 0.45));
-        ctx.stroke();
-        label("Wind", bx + 8, by + 4, C.dim);
-      }
-    }
-  }
-
-  // ---------- turbine: tapered tubular tower, nacelle with spinner, twisted tapered blades ----------
-  // Shapes are projected silhouettes, shaded across their width to read as solid bodies.
-  const TW = { base: 0.42, top: 0.26 };                  // tower radius [m]
-  const NAC = { r: 0.36, len: 2.3 }, SPIN = 0.42;        // nacelle radius / length, spinner radius [m]
-  // blade planform: [r/R, chord/R, twist rad] (generic small-turbine blade, chord max near 20% span)
-  const BLADE = [[0.07, 0.07, 0.38], [0.12, 0.095, 0.34], [0.2, 0.105, 0.26], [0.35, 0.09, 0.17],
-                 [0.5, 0.074, 0.11], [0.65, 0.06, 0.07], [0.8, 0.046, 0.04], [0.92, 0.035, 0.02], [1, 0.022, 0.01]];
-  const shade = (x0, y0, x1, y1, lit, dark) => {
-    const g = ctx.createLinearGradient(x0, y0, x1, y1);
-    g.addColorStop(0, dark); g.addColorStop(0.35, lit); g.addColorStop(1, dark); return g;
-  };
-  function body(a, b, ra, rb, lit, dark) {    // projected cylinder/cone silhouette from a to b
-    if (!proj(...a)) return; const A = [out[0], out[1]], za = depth(a);
-    if (!proj(...b)) return; const B = [out[0], out[1]], zb = depth(b);
-    let nx = -(B[1] - A[1]), ny = B[0] - A[0]; const l = Math.hypot(nx, ny) || 1; nx /= l; ny /= l;
-    const wa = ra * cam.s / za, wb = rb * cam.s / zb;
-    ctx.fillStyle = shade(A[0] - nx * wa, A[1] - ny * wa, A[0] + nx * wa, A[1] + ny * wa, lit, dark);
-    ctx.beginPath();
-    ctx.moveTo(A[0] + nx * wa, A[1] + ny * wa); ctx.lineTo(B[0] + nx * wb, B[1] + ny * wb);
-    ctx.arc(B[0], B[1], wb, Math.atan2(ny, nx), Math.atan2(ny, nx) + Math.PI, true);
-    ctx.lineTo(A[0] - nx * wa, A[1] - ny * wa);
-    ctx.arc(A[0], A[1], wa, Math.atan2(-ny, -nx), Math.atan2(-ny, -nx) + Math.PI, true);
-    ctx.closePath(); ctx.fill();
-  }
-  const depth = v => (v[0] - cam.eye[0]) * cam.f[0] + (v[1] - cam.eye[1]) * cam.f[1] + (v[2] - cam.eye[2]) * cam.f[2];
-  function blades(hub) {
-    for (let b = 0; b < 3; b++) {
-      const a = Math.PI / 2 + 0.35 + b * 2 * Math.PI / 3, ca = Math.cos(a), sa = Math.sin(a);
-      // radial unit (in the rotor plane), tangential unit (in plane), axial unit (-x, upwind)
-      const rad = [0, ca, sa], tan = [0, -sa, ca];
-      const lead = [], trail = [];
-      for (const [rr, cc, tw] of BLADE) {
-        const r = rr * R_ROT, c = cc * R_ROT;
-        const ch = [-Math.sin(tw), tan[1] * Math.cos(tw), tan[2] * Math.cos(tw)];   // chord line, twisted out of plane
-        const P = (f) => [hub[0] + ch[0] * c * f, hub[1] + rad[1] * r + ch[1] * c * f, hub[2] + rad[2] * r + ch[2] * c * f];
-        if (!proj(...P(0.3))) return; lead.push([out[0], out[1]]);
-        if (!proj(...P(-0.7))) return; trail.push([out[0], out[1]]);
-      }
-      const root = lead[0], tip = lead[lead.length - 1];
-      ctx.fillStyle = shade(root[0], root[1], tip[0], tip[1], "rgba(236,235,229,.92)", "rgba(170,172,168,.85)");
-      ctx.beginPath(); lead.forEach((q, i) => i ? ctx.lineTo(...q) : ctx.moveTo(...q));
-      for (let i = trail.length - 1; i >= 0; i--) ctx.lineTo(...trail[i]);
-      ctx.closePath(); ctx.fill();
-      ctx.strokeStyle = "rgba(15,18,17,.35)"; ctx.lineWidth = 0.7; ctx.stroke();
-    }
-    // spinner
-    if (proj(hub[0] - 0.25, hub[1], hub[2])) {
-      const rs = SPIN * cam.s / depth([hub[0] - 0.25, hub[1], hub[2]]);
-      const g = ctx.createRadialGradient(out[0] - rs * 0.35, out[1] - rs * 0.35, rs * 0.1, out[0], out[1], rs);
-      g.addColorStop(0, "#f2f0ea"); g.addColorStop(1, "#8d918d");
-      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(out[0], out[1], rs, 0, 2 * Math.PI); ctx.fill();
-    }
-  }
-  // flat-shaded mesh: sun from above and to one side plus a weak headlight; two-sided for the thin
-  // blades; triangles drawn far to near
-  const SUN = (() => { const v = [0.35, -0.45, 0.82], l = Math.hypot(...v); return v.map(x => x / l); })();
-  const order = [];
-  function drawMesh(base) {
-    order.length = 0;
-    for (const tr of MESH) {
-      const q = [];
-      let d = 0, ok = true;
-      for (const P of tr.p) {
-        const x = base[0] + P[0], y = base[1] + P[1], z = base[2] + P[2];
-        if (!proj(x, y, z)) { ok = false; break; }
-        q.push(out[0], out[1]); d += depth([x, y, z]);
-      }
-      if (!ok) continue;
-      let ns = tr.n[0] * SUN[0] + tr.n[1] * SUN[1] + tr.n[2] * SUN[2];
-      let nv = -(tr.n[0] * cam.f[0] + tr.n[1] * cam.f[1] + tr.n[2] * cam.f[2]);
-      if (nv < 0) { if (!tr.blade) continue; ns = -ns; nv = -nv; }      // back faces: only the blades show both sides
-      const lum = 0.34 + 0.5 * Math.max(0, ns) + 0.2 * nv;
-      order.push({ q, d, lum });
-    }
-    order.sort((a, b) => b.d - a.d);
-    for (const o of order) {
-      const c = Math.round(Math.min(1, o.lum) * 232), col = `rgb(${c},${c},${Math.round(c * 0.975)})`;
-      ctx.fillStyle = col; ctx.strokeStyle = col; ctx.lineWidth = 0.6;
-      ctx.beginPath(); ctx.moveTo(o.q[0], o.q[1]); ctx.lineTo(o.q[2], o.q[3]); ctx.lineTo(o.q[4], o.q[5]); ctx.closePath();
-      ctx.fill(); ctx.stroke();
-    }
-  }
-
-  function drawTurbine() {
-    const { base, hub } = D;
-    const P = v => proj(v[0], v[1], v[2]) ? [out[0], out[1]] : null;
-    // ground grid around the tower and under the volume
-    ctx.strokeStyle = C.ground; ctx.lineWidth = 1; ctx.beginPath();
-    for (let x = -14; x <= 8; x += 2) { const a = P([x, -12, base[2]]), b = P([x, 10, base[2]]); if (a && b) { ctx.moveTo(...a); ctx.lineTo(...b); } }
-    for (let y = -12; y <= 10; y += 2) { const a = P([-14, y, base[2]]), b = P([8, y, base[2]]); if (a && b) { ctx.moveTo(...a); ctx.lineTo(...b); } }
-    ctx.stroke();
-    const top = [base[0], base[1], hub[2] - NAC.r * 0.9];
-    const nacA = [hub[0] + 0.2, hub[1], hub[2]], nacB = [hub[0] + NAC.len, hub[1], hub[2]];
-    const tower = () => body(base, top, TW.base, TW.top, "#d4d3cd", "#6f736f");
-    const nacelle = () => body(nacA, nacB, NAC.r, NAC.r * 0.8, "#e2e1db", "#7b7f7b");
-    if (MESH) drawMesh(base);
-    // painter's order: whichever of rotor and tower is nearer the camera goes last
-    else if (cam.eye[0] > hub[0]) { blades(hub); nacelle(); tower(); }
-    else { tower(); nacelle(); blades(hub); }
-    const tb = P(base); if (tb) label("Turbine", tb[0], tb[1] + 18, C.dim, "center");
   }
 
   function drawLegend() {
@@ -359,17 +219,15 @@
   let progress = 0, failed = false, playing = !reduce, simT = reduce ? 6 : 1, sel = -1, speed = 1;
   const loopLen = () => sel >= 0 ? D.h.runs[sel].duration + TAIL : D.loop;
   function draw() {
-    ctx.fillStyle = C.panel; ctx.fillRect(0, 0, W, H);
+    ctx.clearRect(0, 0, W, H);
     if (!D) {
       label(failed ? "Could not load the trajectories" : `Loading measured trajectories${progress ? ` · ${Math.round(progress * 100)}%` : ""}`,
         W / 2, H / 2, C.text, "center");
       return;
     }
-    az = AZ0 + dragAz + spin;
-    el = Math.min(1.35, Math.max(-0.2, EL0 + dragEl));
-    setCam([(D.ctr[0] + D.hub[0]) / 2, (D.ctr[1] + D.hub[1]) / 2, D.ctr[2] + 1.5]);
-    drawTurbine();
-    drawBox();
+    if (!mvReady) return;
+    setCam();
+    if (!cam) return;
     const L = loopLen(), t = simT % L, run = sel >= 0 ? D.h.runs[sel] : null;
     const active = drawTracks(t);
     label(run ? `Measured · Recording ${run.dataset}` : `Measured · ${D.runs} recordings overlaid`, 14, 24, C.ink);
@@ -388,7 +246,6 @@
     const d = (now - last) / 1000; last = now;
     const step = Math.min(Math.max(d, 0), 0.1);
     simT = Math.max(0, simT + step * speed);
-    if (!reduce && !gesture && now - lastTouch > RESUME) spin += ORBIT * step;
     draw();
     requestAnimationFrame(tick);
   }
@@ -417,60 +274,32 @@
   });
   setPlaying(playing);
 
-  // ---------- move around: drag rotates; shift/right-drag or two fingers pans; wheel/pinch zooms ----------
+  // ---------- move around: model-viewer owns the camera (drag / pinch / wheel); +, -, Reset buttons ----------
+  let mvReady = false;
   const redraw = () => { if (!running) requestDraw(); };
-  const takeOver = () => { lastTouch = performance.now(); };
-  const setZoom = z => { zoom = Math.min(ZMAX, Math.max(ZMIN, z)); redraw(); };
-  function panBy(dx, dy) {      // screen pixels -> metres at the target distance
-    if (!cam) return; const m = cam.dist / cam.s;
-    for (let k = 0; k < 3; k++) pan[k] += (-dx * cam.r[k] + dy * cam.u[k]) * m;
+  mv.addEventListener("camera-change", redraw);
+  mv.addEventListener("load", () => { mvReady = true; if (!reduce) mv.play(); redraw(); });
+  function resetView() {
+    mv.cameraOrbit = START.orbit; mv.cameraTarget = START.target; mv.fieldOfView = "30deg";
     redraw();
   }
-  const pts = new Map();
-  let gesture = null;
-  canvas.addEventListener("contextmenu", e => e.preventDefault());
-  canvas.addEventListener("pointerdown", e => {
-    takeOver();
-    pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
-    canvas.setPointerCapture(e.pointerId);
-    if (pts.size === 1) gesture = { mode: e.shiftKey || e.button === 2 ? "pan" : "rotate", x: e.clientX, y: e.clientY };
-    else if (pts.size === 2) {
-      const [a, b] = [...pts.values()];
-      gesture = { mode: "pinch", d: Math.hypot(a.x - b.x, a.y - b.y), z: zoom, mx: (a.x + b.x) / 2, my: (a.y + b.y) / 2 };
-    }
-  });
-  canvas.addEventListener("pointermove", e => {
-    if (!pts.has(e.pointerId) || !gesture) return;
-    takeOver();
-    pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
-    if (gesture.mode === "pinch" && pts.size >= 2) {
-      const [a, b] = [...pts.values()], mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
-      setZoom(gesture.z * gesture.d / Math.max(20, Math.hypot(a.x - b.x, a.y - b.y)));
-      panBy(mx - gesture.mx, my - gesture.my); gesture.mx = mx; gesture.my = my;
-    } else if (gesture.mode === "pan") {
-      panBy(e.clientX - gesture.x, e.clientY - gesture.y); gesture.x = e.clientX; gesture.y = e.clientY;
-    } else if (gesture.mode === "rotate") {
-      dragAz -= (e.clientX - gesture.x) * 0.008; dragEl += (e.clientY - gesture.y) * 0.006;
-      gesture.x = e.clientX; gesture.y = e.clientY; redraw();
-    }
-  });
-  const end = e => {
-    pts.delete(e.pointerId); takeOver();
-    if (pts.size === 1) { const [p] = pts.values(); gesture = { mode: "rotate", x: p.x, y: p.y }; }
-    else if (!pts.size) gesture = null;
-  };
-  canvas.addEventListener("pointerup", end); canvas.addEventListener("pointercancel", end);
-  canvas.addEventListener("wheel", e => {
-    e.preventDefault(); takeOver();
-    setZoom(zoom * Math.exp((e.ctrlKey ? 0.01 : 0.0015) * e.deltaY));
-  }, { passive: false });
-  function resetView() { dragAz = 0; dragEl = 0; spin = 0; zoom = 0.85; pan = [0, 0, 0]; lastTouch = -Infinity; redraw(); }
-  canvas.addEventListener("dblclick", resetView);
   fig.querySelectorAll(".lpt-nav button").forEach(b => b.addEventListener("click", () => {
-    takeOver();
     const z = b.dataset.zoom;
-    z === "in" ? setZoom(zoom / 1.3) : z === "out" ? setZoom(zoom * 1.3) : resetView();
+    if (z === "reset") return resetView();
+    const o = mv.getCameraOrbit();
+    mv.cameraOrbit = `${o.theta}rad ${o.phi}rad ${o.radius * (z === "in" ? 1 / 1.3 : 1.3)}m`;
   }));
+  // setup on/off: swap between the full setup model and the turbine-only model (rotor spins in both)
+  let showSetup = true;
+  function setModel() {
+    mv.src = showSetup ? fig.dataset.setup : fig.dataset.turbineModel;
+  }
+  if (toggle) toggle.addEventListener("click", () => {
+    showSetup = !showSetup;
+    toggle.setAttribute("aria-pressed", String(!showSetup));
+    toggle.textContent = showSetup ? "Tracks + turbine only" : "Show the setup";
+    setModel();
+  });
 
   new ResizeObserver(fit).observe(canvas);
   let started = false;
@@ -478,8 +307,9 @@
     if (e.isIntersecting && !started) {
       started = true;
       load().then(() => { requestDraw(); kick(); }).catch(() => { failed = true; requestDraw(); });
-      loadMesh().catch(() => {});        // falls back to the drawn turbine
+      setModel();
     }
   }), { rootMargin: "600px 0px" }).observe(canvas);
   new IntersectionObserver(es => es.forEach(e => { visible = e.isIntersecting; visible ? kick() : 0; })).observe(canvas);
 })();
+  

@@ -238,9 +238,10 @@
     // 01 four camera views
     cams(ctx, w, h, t) {
       ctx.fillStyle = C.panel; ctx.fillRect(0, 0, w, h);
-      const pad = 10, gw = (w - pad * 3) / 2, gh = (h - pad * 3) / 2;
+      const nc = w / h > 2.2 ? 4 : 2, nr = 4 / nc;     // four views in a row on wide canvases, 2 x 2 otherwise
+    const pad = 10, gw = (w - pad * (nc + 1)) / nc, gh = (h - pad * (nr + 1)) / nr;
       CAMS.forEach((cam, i) => {
-        const ox = pad + (i % 2) * (gw + pad), oy = pad + Math.floor(i / 2) * (gh + pad);
+        const ox = pad + (i % nc) * (gw + pad), oy = pad + Math.floor(i / nc) * (gh + pad);
         ctx.fillStyle = C.bg; ctx.fillRect(ox, oy, gw, gh);
         ctx.save(); ctx.beginPath(); ctx.rect(ox, oy, gw, gh); ctx.clip();
         const s = Math.min(gw, gh) * 0.5;
@@ -255,7 +256,7 @@
         }
         ctx.restore();
         label(ctx, "Cam " + (i + 1), ox + 10, oy + 18, C.text);
-        label(ctx, "f " + String(Math.floor(t * 900) % 100000).padStart(5, "0"), ox + gw - 10, oy + 18, C.dim, "right");
+        label(ctx, "f " + String(Math.floor(t * 400) % 4000).padStart(4, "0"), ox + gw - 10, oy + 18, C.dim, "right");
       });
     },
 
